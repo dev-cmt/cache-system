@@ -235,12 +235,12 @@
 
         <div class="search-form-m">
             <form action="{{route('search')}}" method="get">
-                <select name="category" class="form-control search-cat-m mb-1">
+                {{-- <select name="category" class="form-control search-cat-m mb-1">
                     <option value="">সব ক্যাটেগরি</option>
                     @foreach($categories->whereNull('parent_id') as $cat)
                         <option value="{{$cat->id}}" {{ request('category') == $cat->id ? 'selected' : '' }}>{{$cat->category_name}}</option>
                     @endforeach
-                </select>
+                </select> --}}
                 <input type="text" name="query" class="form-control" placeholder="সার্চ করুন" autocomplete="off" value="{{ request('query', '') }}">
                 <button type="submit">
                     <i class="fa fa-search"></i>

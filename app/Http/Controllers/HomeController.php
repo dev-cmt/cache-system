@@ -374,6 +374,16 @@ class HomeController extends Controller
             'customer_phone.max'      => 'আপনার ১১ সংখ্যার মোবাইল নাম্বারটি দিন',
         ]);
 
+        // Detect Fake Order Submission
+        if (session()->has('fake-prevent') && session()->get('fake-prevent')['time'] > now()) {
+            \Cart::clear();
+            return redirect()->route('confiirm.order')->with('success', 'Order Placed Successfully');
+        } else {
+            session()->forget('fake-prevent');
+            $expiresAt = now()->addMinutes(5);
+            session()->put('fake-prevent', ['time' => $expiresAt]);
+        }
+
         $carts = \Cart::getContent();
         if ($carts->count() === 0) {
             return redirect()->route('home')->with('error', 'Please Select Products');

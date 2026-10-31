@@ -113,7 +113,7 @@
         @yield('body')
 
         @include('inc.footer')
-        @include('inc.bottom-menu')
+        {{-- @include('inc.bottom-menu') --}}
     </div>
 
     <script src="{{asset('frontEnd/js/jquery-3.3.1.min.js')}}"></script>
