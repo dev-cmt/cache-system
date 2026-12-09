@@ -341,6 +341,7 @@
                                                     @php
                                                         $itemImg = !empty($item->attributes['image']) ? $item->attributes['image'] : (!empty($item->attributes->image) ? $item->attributes->image : ($item->associatedModel->get_thumb ? $item->associatedModel->get_thumb->file_url : ''));
                                                         $variantName = $item->attributes['variant'] ?? ($item->attributes->variant ?? null);
+                                                        $packageName = $item->attributes['package_name'] ?? ($item->attributes->package_name ?? null);
                                                     @endphp
                                                     <div class="d-flex align-items-center">
                                                         <img width="45" height="45" style="object-fit: cover; border-radius: 4px; margin-right: 8px; border: 1px solid #e2e8f0;" src="{{ $itemImg ? asset($itemImg) : asset('frontEnd/images/no_image.png') }}" alt="{{ $item->name }}" loading="lazy">
@@ -350,6 +351,11 @@
                                                             @if($variantName)
                                                                 <div class="mt-1">
                                                                     <span class="badge badge-info" style="font-size: 11px; font-weight: normal; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">{{ $variantName }}</span>
+                                                                </div>
+                                                            @endif
+                                                            @if($packageName)
+                                                                <div class="mt-1">
+                                                                    <span class="badge badge-info" style="font-size: 11px; font-weight: normal; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">{{ $packageName }}</span>
                                                                 </div>
                                                             @endif
                                                         </div>

@@ -151,10 +151,8 @@ http://127.0.0.1:8000/api/v1/app/shipping-methods/1
     ]
 }
 
-
-
-
-
+http://127.0.0.1:8000/api/v1/app/products/1  (Variant Type)
+-----------------------------------------------------------
 {
     "success": true,
     "data": [
@@ -350,6 +348,85 @@ http://127.0.0.1:8000/api/v1/app/shipping-methods/1
                 "id": 2,
                 "name": "Inner",
                 "slug": "inner",
+                "image": null
+            }
+        }
+    ]
+}
+
+http://127.0.0.1:8000/api/v1/app/products/2  (Package Type)
+-----------------------------------------------------------
+{
+    "success": true,
+    "data": [
+        {
+            "id": 271,
+            "parent_id": null,
+            "category_ids": [
+                "1"
+            ],
+            "store_ids": [
+                "2"
+            ],
+            "name": "Tish Box",
+            "slug": "tish-box",
+            "sku": "tb",
+            "image": "uploads/6aa59df4e53b4-180x180-6ae3196a21321-6b150070e5485_6b150b7b62992.webp",
+            "thumbnail": "uploads/6aa59df4e53b4-180x180-6ae3196a21321-6b150070e5485_6b150b7b4f05e.webp",
+            "hover_image": null,
+            "image_gallery": [],
+            "has_variant": 0,
+            "has_package": 1,
+            "choice_attributes": "[]",
+            "regular_price": "500.0000",
+            "sale_price": "400.0000",
+            "alert_quantity": 5,
+            "total_stock": 100,
+            "combo_products": null,
+            "delivery_text": null,
+            "product_tag": "",
+            "position": 0,
+            "free_shipping": false,
+            "related_products": [],
+            "status": 1,
+            "categories": [
+                {
+                    "id": 1,
+                    "name": "Girl's Shows",
+                    "slug": "girls-shows",
+                    "image": null
+                }
+            ],
+            "attributes": [],
+            "get_product_attributes": [],
+            "get_package": [
+                {
+                    "id": 3,
+                    "product_id": 271,
+                    "package_name": "1 Pcs",
+                    "discount_text": "Offer Offer",
+                    "pkg_sale_price": "2000.00",
+                    "pkg_regular_price": "2500.00",
+                    "pkg_stock_out": 1,
+                    "created_at": "2026-12-09T06:02:41.000000Z",
+                    "updated_at": "2026-12-09T06:02:41.000000Z"
+                },
+                {
+                    "id": 4,
+                    "product_id": 271,
+                    "package_name": "2 Pcs",
+                    "discount_text": "Offer Offer Offer",
+                    "pkg_sale_price": "3800.00",
+                    "pkg_regular_price": "4500.00",
+                    "pkg_stock_out": 2,
+                    "created_at": "2026-12-09T06:02:41.000000Z",
+                    "updated_at": "2026-12-09T06:02:41.000000Z"
+                }
+            ],
+            "get_category": {
+                "id": 1,
+                "name": "Girl's Shows",
+                "slug": "girls-shows",
                 "image": null
             }
         }

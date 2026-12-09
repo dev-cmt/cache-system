@@ -173,6 +173,24 @@ class HomeController extends Controller
         $product = $this->api->getProductBySlugId('', (int) $request->id);
         if (!$product) return back()->with('error', 'Product not found');
 
+        $selectedPackage = null;
+        if ((int) ($product->has_package ?? 0) === 1) {
+            $packageId = trim((string) $request->input('package_id', ''));
+            $selectedPackage = collect((array) ($product->get_package ?? []))->first(function ($package) use ($packageId) {
+                $package = (array) $package;
+                return $packageId !== '' && (string) ($package['id'] ?? '') === $packageId;
+            });
+
+            if (!$selectedPackage) {
+                return back()->withInput()->with('error', 'Please select a valid package.');
+            }
+
+            $selectedPackage = (array) $selectedPackage;
+            $packageId = (int) $selectedPackage['id'];
+        } else {
+            $packageId = null;
+        }
+
         $choiceAttrs = trim((string) $request->input('choice_attributes', ''));
         $variantValue = (string) $request->input('variant_value', '');
         $price = $product->sale_price > 0 ? $product->sale_price : $product->price;
@@ -208,6 +226,11 @@ class HomeController extends Controller
         $slug     = $product->slug ?? '';
         $sku      = $variant->variant_sku ?? ($product->sku ?? '');
         $price    = $variant->price ?? $price;
+        if ($selectedPackage) {
+            $packagePrice = (float) ($selectedPackage['pkg_sale_price'] ?? 0);
+            $price = $packagePrice > 0 ? $packagePrice : (float) ($selectedPackage['pkg_regular_price'] ?? $price);
+        }
+        $cartId = $packageId ? $product->id . '-package-' . $packageId : $product->id;
         $quantity = (int) ($request->qty ?? 1);
 
         $attributes = [
@@ -217,12 +240,16 @@ class HomeController extends Controller
             'slug'          => $slug,
             'image'         => $imageUrl,
         ];
+        if ($selectedPackage) {
+            $attributes['package_id'] = $packageId;
+            $attributes['package_name'] = $selectedPackage['package_name'] ?? null;
+        }
 
-        if (\Cart::get($id)) {
-            \Cart::update($id, ['quantity' => ['relative' => false, 'value' => $quantity], 'attributes' => $attributes]);
+        if (\Cart::get($cartId)) {
+            \Cart::update($cartId, ['quantity' => ['relative' => false, 'value' => $quantity], 'attributes' => $attributes, 'price' => $price]);
         } else {
             \Cart::add([
-                'id'              => $product->id,
+                'id'              => $cartId,
                 'name'            => $product->name,
                 'price'           => $price,
                 'quantity'        => $quantity,
@@ -243,9 +270,18 @@ class HomeController extends Controller
         }
 
         if ($request->add_cart) {
+            $addToCartProduct = [
+                'item_id'   => (string) $product->id,
+                'item_name' => $product->name,
+                'price'     => $price,
+                'quantity'  => $quantity,
+            ];
+            if ($packageId) {
+                $addToCartProduct['package_id'] = $packageId;
+            }
             session()->put('api_add_to_cart_data', [
                 'value'    => (float) number_format($price, 2, '.', ''),
-                'products' => json_encode([['item_id' => (string) $product->id, 'item_name' => $product->name, 'price' => $price, 'quantity' => $quantity]])
+                'products' => json_encode([$addToCartProduct])
             ]);
             return back()->with(['success' => 'Product Added Into Cart Successfully', 'api_add_to_cart' => 'yes']);
         }
@@ -396,23 +432,30 @@ class HomeController extends Controller
 
         foreach ($carts as $item) {
             $sku = '';
+            $productId = $item->id;
             if (!empty($item->associatedModel) && !($item->associatedModel instanceof \__PHP_Incomplete_Class)) {
                 $sku = is_object($item->associatedModel) ? ($item->associatedModel->sku ?? '') : ($item->associatedModel['sku'] ?? '');
+                $productId = is_object($item->associatedModel) ? ($item->associatedModel->id ?? $item->id) : ($item->associatedModel['id'] ?? $item->id);
             } elseif (isset($item->attributes['sku'])) {
                 $sku = $item->attributes['sku'];
             }
 
-            $orderProducts[] = [
-                'product_id' => $item->id,
+            $orderProduct = [
+                'product_id' => $productId,
                 'sku'        => $sku,
                 'name'       => $item->name,
                 'price'      => (float) $item->price,
                 'qty'        => (int) $item->quantity,
                 'attributes' => $item->attributes,
             ];
+            $packageId = $item->attributes['package_id'] ?? null;
+            if ($packageId) {
+                $orderProduct['package_id'] = (int) $packageId;
+            }
+            $orderProducts[] = $orderProduct;
             $orderProd[] = [
                 'index'     => $i++,
-                'item_id'   => (string) $item->id,
+                'item_id'   => (string) $productId,
                 'item_name' => $item->name,
                 'price'     => (float) number_format($item->price, 2, '.', ''),
                 'quantity'  => (int) $item->quantity
