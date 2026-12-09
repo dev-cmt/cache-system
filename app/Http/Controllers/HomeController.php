@@ -648,8 +648,13 @@ class HomeController extends Controller
 
     public function productsCatalogFeed()
     {
-        return response()->view('product_catalog_feed', [
-            'products' => $this->api->getProducts(null, 1)->items(),
+        $products = $this->api->getAllMappedProducts();
+        if (empty($products)) {
+            $products = $this->api->getProducts(null, 1, ['per_page' => 1000])->items();
+        }
+
+        return response()->view('facebook_catalog', [
+            'products' => $products,
         ])->header('Content-Type', 'text/xml');
     }
 

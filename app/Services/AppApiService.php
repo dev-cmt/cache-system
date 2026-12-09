@@ -22,6 +22,7 @@ class AppApiService
     protected string $baseUrl;
     protected int    $storeId;
     protected int    $cacheTtl = 86400; // 24 hours
+    // protected int    $cacheTtl = 300; // 5 minutes - keep stock data fresh
 
     /**
      * In-memory request-level cache to eliminate duplicate cache reads and
@@ -52,7 +53,7 @@ class AppApiService
      */
     protected function cachedRequest(string $endpoint, array $data = []): ?array
     {
-        $cacheKey = 'api_' . md5($endpoint . serialize($data));
+        $cacheKey = 'api_v2_' . md5($endpoint . serialize($data));
 
         return Cache::remember($cacheKey, $this->cacheTtl, function () use ($endpoint, $data) {
             $res = apiCall($endpoint, 'GET', $data);
@@ -251,7 +252,7 @@ class AppApiService
             return self::$runtimeCache[$runtimeKey];
         }
 
-        $cacheKey = "api_products_mapped_all_{$id}";
+        $cacheKey = "api_products_mapped_all_v2_{$id}";
 
         $products = Cache::remember($cacheKey, $this->cacheTtl, function () use ($id) {
             $res = $this->cachedRequest("/api/v1/app/products/{$id}");
@@ -537,8 +538,13 @@ class AppApiService
                     $items = $items['data'];
                 }
 
+                // Some API responses return a single review object in `data`
+                if (is_array($items) && isset($items['id'])) {
+                    $items = [$items];
+                }
+
                 return collect(is_array($items) ? $items : [])
-                    ->filter(fn (array $review) => (int) ($review['status'] ?? 1) === 1)
+                    ->filter(fn ($review) => is_array($review) && (int) ($review['status'] ?? 1) === 1)
                     ->map(function (array $review) {
                         $images = $review['image'] ?? [];
                         $images = is_array($images) ? $images : (json_decode((string) $images, true) ?: [$images]);
@@ -592,6 +598,15 @@ class AppApiService
         $catIds  = is_string($item['category_ids'] ?? null) ? json_decode($item['category_ids'], true) : ($item['category_ids'] ?? []);
         $catIds  = (array) $catIds;
         $img     = $this->resolveMediaUrl($item['image'] ?? null);
+        $thumb   = $this->resolveMediaUrl($item['thumbnail'] ?? null) ?:  $img;
+
+        $simpleStock = array_key_exists('total_stock', $item)
+            && $item['total_stock'] !== null
+            && $item['total_stock'] !== ''
+            ? max(0, (int) $item['total_stock'])
+            : 0;
+
+        unset($item['stock'], $item['available_stock'], $item['current_stock'], $item['quantity'], $item['stock_out']);
 
         $gallery = $item['image_gallery'] ?? $item['gallery_images'] ?? [];
         if (is_string($gallery)) $gallery = json_decode($gallery, true) ?? [];
@@ -651,7 +666,11 @@ class AppApiService
             $vSku   = $v['variant_sku'] ?? ($v['sku'] ?? '');
             $suffix = ($sku && Str::startsWith($vSku, "{$sku}-")) ? substr($vSku, strlen($sku) + 1) : $vSku;
             $vPrice = (float) ($v['variant_price'] ?? $v['price'] ?? 0);
-            $vStock = (int) ($v['variant_stock'] ?? $v['stock'] ?? 0);
+            $vStock = array_key_exists('variant_stock', $v)
+                && $v['variant_stock'] !== null
+                && $v['variant_stock'] !== ''
+                ? max(0, (int) $v['variant_stock'])
+                : 0;
 
             return (object) [
                 'id'                    => (int) ($v['id'] ?? 0),
@@ -666,9 +685,19 @@ class AppApiService
                 'sku'                   => $vSku,
                 'variant'               => $suffix,
                 'variant_suffix'        => $suffix,
-                'stock'                 => $vStock,
             ];
         }, (array) ($item['get_product_attributes'] ?? $item['variants'] ?? []));
+
+        $variantStock = array_reduce($variants, function (int $total, object $variant): int {
+            return $total + max(0, (int) ($variant->variant_stock ?? 0));
+        }, 0);
+
+        $totalStock = (int) ($item['has_variant'] ?? 0) === 1
+            ? $variantStock
+            : $simpleStock;
+        if ((int) ($item['has_variant'] ?? 0) === 1 && $variantStock === 0 && $simpleStock > 0) {
+            $totalStock = $simpleStock;
+        }
 
         $regPrice = (float) ($item['regular_price'] ?? $item['price'] ?? 0);
 
@@ -691,14 +720,12 @@ class AppApiService
             'regular_price'          => $regPrice,
             'sale_price'             => (float) ($item['sale_price'] ?? 0),
             'product_cost'           => (float) ($item['product_cost'] ?? 0),
-            'total_stock'            => (int) ($item['total_stock'] ?? 0),
-            'stock'                  => (int) ($item['total_stock'] ?? 0),
-            'stock_out'              => (int) ($item['stock_out'] ?? 0),
+            'total_stock'            => $totalStock,
             'alert_quantity'         => (int) ($item['alert_quantity'] ?? 5),
             'status'                 => (int) ($item['status'] ?? 1),
             'image'                  => $img,
             'image_url'              => $img,
-            'get_thumb'              => $img ? (object) ['file_url' => $img, '_is_api' => true] : null,
+            'get_thumb'              => $thumb ? (object) ['file_url' => $thumb, '_is_api' => true] : null,
             'get_image'              => $img ? (object) ['file_url' => $img, '_is_api' => true] : null,
             'image_gallery'          => $gallery,
             'images'                 => $gallery,

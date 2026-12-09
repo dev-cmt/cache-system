@@ -30,7 +30,135 @@
                 will-change: transform;
             }
         } */
-    </style>
+
+        /* Milano BD Shipping Method Style */
+        .shipping-method-wrapper {
+            margin-top: 15px;
+            margin-bottom: 20px;
+        }
+
+        .shipping-method-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .shipping-header-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #fff0ec;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fdc525;
+            flex-shrink: 0;
+        }
+
+        .shipping-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 575.98px) {
+            .shipping-methods-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .shipping-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 4px 10px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            margin-bottom: 0;
+        }
+
+        .shipping-card:hover {
+            border-color: #fdc525;
+        }
+
+        .shipping-card.active {
+            border-color: #fdc525;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px rgba(255, 107, 82, 0.1);
+        }
+
+        .shipping-card input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            margin: 0;
+            pointer-events: none;
+        }
+
+        .shipping-radio-circle {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .shipping-card.active .shipping-radio-circle {
+            border-color: #fdc525;
+        }
+
+        .shipping-radio-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+
+        .shipping-card.active .shipping-radio-dot {
+            background: #fdc525;
+        }
+
+        .shipping-icon-box {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            background: #fff9dd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            color: #fdc525;
+            flex-shrink: 0;
+        }
+
+        .shipping-text-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .shipping-text-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1e293b;
+            line-height: 1.3;
+            margin-bottom: 2px;
+        }
+</style>
 @endsection
 
 @if(\Cart::getContent()->count() > 0)
@@ -117,14 +245,65 @@
                                             </select>
                                         </div>--}}
 
-                                        <div class="form-group">
-                                            @foreach($shipping_methods as $key => $item)
-                                                <div class="form-check">
-                                                    <input type="radio" name="shipping_method" id="shipping_method{{$key}}" class="form-check-input"
-                                                           value="{{$item->id}}" {{$key==0?"checked":""}}>
-                                                    <label class="form-check-label font-weight-normal" for="shipping_method{{$key}}">{{$item->text}}</label>
-                                                </div>
-                                            @endforeach
+                                        <div class="shipping-method-wrapper">
+                                            <div class="shipping-method-header">
+                                                <span class="shipping-header-icon">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="1" y="3" width="15" height="13"></rect>
+                                                        <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                                                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                                    </svg>
+                                                </span>
+                                                <span class="shipping-header-title">Shipping Method</span>
+                                            </div>
+
+                                            <div class="shipping-methods-grid">
+                                                @foreach($shipping_methods as $key => $item)
+                                                    @php
+                                                        $rawTitle = $item->name ?? $item->text ?? '';
+                                                        $lower = mb_strtolower($rawTitle . ' ' . ($item->type ?? ''));
+                                                        $isOutside = str_contains($lower, 'outside') || str_contains($lower, 'বাইরে') || $key === 1;
+                                                        $isInside = !$isOutside;
+                                                        $areaTitle = $isOutside ? 'ঢাকার বাইরে' : 'ঢাকার ভিতরে';
+                                                    @endphp
+                                                    <label class="shipping-card {{ $key == 0 ? 'active' : '' }}" for="shipping_method{{ $key }}">
+                                                        <input type="radio" name="shipping_method" id="shipping_method{{ $key }}"
+                                                               value="{{ $item->id }}" {{ $key == 0 ? 'checked' : '' }}>
+
+                                                        <div class="shipping-radio-circle">
+                                                            <span class="shipping-radio-dot"></span>
+                                                        </div>
+
+                                                        <div class="shipping-icon-box">
+                                                            @if($isInside)
+                                                                <!-- House Icon (Inside Dhaka) -->
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                                    <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/>
+                                                                </svg>
+                                                            @elseif($isOutside)
+                                                                <!-- Location Pin Icon (Outside Dhaka) -->
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                                                    <circle cx="12" cy="10" r="3"></circle>
+                                                                </svg>
+                                                            @else
+                                                                <!-- Truck Icon (Fallback) -->
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                                    <rect x="1" y="3" width="15" height="13"></rect>
+                                                                    <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                                                                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                                                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                                                </svg>
+                                                            @endif
+                                                        </div>
+
+                                                        <div class="shipping-text-content">
+                                                            <div class="shipping-text-title">{{ $areaTitle }}</div>
+                                                        </div>
+                                                    </label>
+                                                @endforeach
+                                            </div>
                                         </div>
 
                                         <div class="form-group">
@@ -252,60 +431,60 @@
              * area currently is, so we translate the button up by the
              * keyboard's height instead of leaving it at a fixed CSS bottom.
              * ------------------------------------------------------------- */
-            var $btn = $('#conf_order_btn');
-            var btnEl = $btn.get(0);
-            var isMobile = function () {
-                return window.matchMedia('(max-width: 767.98px)').matches;
-            };
+            // var $btn = $('#conf_order_btn');
+            // var btnEl = $btn.get(0);
+            // var isMobile = function () {
+            //     return window.matchMedia('(max-width: 767.98px)').matches;
+            // };
 
-            var rafPending = false;
-            var lastOffset = 0;
+            // var rafPending = false;
+            // var lastOffset = 0;
 
-            function applyOffset() {
-                rafPending = false;
-                if (!isMobile() || !window.visualViewport) {
-                    if (lastOffset !== 0) {
-                        lastOffset = 0;
-                        btnEl.style.transform = 'translateY(0)';
-                    }
-                    return;
-                }
+            // function applyOffset() {
+            //     rafPending = false;
+            //     if (!isMobile() || !window.visualViewport) {
+            //         if (lastOffset !== 0) {
+            //             lastOffset = 0;
+            //             btnEl.style.transform = 'translateY(0)';
+            //         }
+            //         return;
+            //     }
 
-                var vv = window.visualViewport;
-                var covered = window.innerHeight - vv.height - vv.offsetTop;
-                var offset = covered > 0 ? Math.round(covered) : 0;
-                if (offset !== lastOffset) {
-                    lastOffset = offset;
-                    btnEl.style.transform = 'translateY(-' + offset + 'px)';
-                }
-            }
+            //     var vv = window.visualViewport;
+            //     var covered = window.innerHeight - vv.height - vv.offsetTop;
+            //     var offset = covered > 0 ? Math.round(covered) : 0;
+            //     if (offset !== lastOffset) {
+            //         lastOffset = offset;
+            //         btnEl.style.transform = 'translateY(-' + offset + 'px)';
+            //     }
+            // }
 
-            function pinButtonAboveKeyboard() {
-                if (rafPending) return;
-                rafPending = true;
-                requestAnimationFrame(applyOffset);
-            }
+            // function pinButtonAboveKeyboard() {
+            //     if (rafPending) return;
+            //     rafPending = true;
+            //     requestAnimationFrame(applyOffset);
+            // }
 
-            if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', pinButtonAboveKeyboard, {passive: true});
-                window.visualViewport.addEventListener('scroll', pinButtonAboveKeyboard, {passive: true});
-            }
-            pinButtonAboveKeyboard();
+            // if (window.visualViewport) {
+            //     window.visualViewport.addEventListener('resize', pinButtonAboveKeyboard, {passive: true});
+            //     window.visualViewport.addEventListener('scroll', pinButtonAboveKeyboard, {passive: true});
+            // }
+            // pinButtonAboveKeyboard();
 
-            $('#checkout_form input, #checkout_form textarea, #checkout_form select').on('focus', function () {
-                if (!isMobile()) return;
-                var el = this;
-                setTimeout(function () {
-                    el.scrollIntoView({block: 'center', behavior: 'smooth'});
-                    pinButtonAboveKeyboard();
-                }, 300);
-            });
+            // $('#checkout_form input, #checkout_form textarea, #checkout_form select').on('focus', function () {
+            //     if (!isMobile()) return;
+            //     var el = this;
+            //     setTimeout(function () {
+            //         el.scrollIntoView({block: 'center', behavior: 'smooth'});
+            //         pinButtonAboveKeyboard();
+            //     }, 300);
+            // });
 
             $('#customer_phone').on('change, blur', function() {
                 var phone = $(this).val();
                 var name = $('#customer_name').val();
                 var address = $('#customer_address').val();
-                var shipping_method = $('#shipping_method').val();
+                var shipping_method = $("input[name='shipping_method']:checked").val() || $('#shipping_method').val();
                 var shipping_cost = $('#shipping_cost').val();
                 var data = {
                     phone: phone,
@@ -343,12 +522,16 @@
             });
 
 
-            $("input[name='shipping_method']").on('click', function () {
-                if ($("input[name='shipping_method']:checked").val()) {
+            $(document).on('change click', "input[name='shipping_method']", function () {
+                $('.shipping-card').removeClass('active');
+                $(this).closest('.shipping-card').addClass('active');
+
+                var methodId = $(this).val();
+                if (methodId) {
                     $.ajax({
                         url: '{{route('ajax.get.shipp.meth')}}',
                         type: 'POST',
-                        data: {_token: CSRF_TOKEN, id: $(this).val()},
+                        data: {_token: CSRF_TOKEN, id: methodId},
                         success: function (data) {
                             $("#cart_shipping_cost").text(data);
                             $("#shipping_cost").val(data);
@@ -360,7 +543,6 @@
                     $("#shipping_cost").val(0);
                     calculate();
                 }
-
             });
 
 
